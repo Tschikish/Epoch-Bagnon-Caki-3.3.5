@@ -1,0 +1,7 @@
+# Local Project Epoch database exports can contain character/session metadata.
+EpochDB.lua
+
+# WoW client runtime/cache folders should not be committed with the addon source.
+WTF/
+Cache/
+Logs/

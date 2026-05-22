@@ -62,6 +62,41 @@ local RECIPE_SUBTYPE_ORDER = {
 	Tailoring = 110,
 }
 
+local RULE_SECTION_ORDER = {
+	quest = 10,
+	equipment = 20,
+	consumable = 30,
+	glyph = 40,
+	recipe = 60,
+	container = 70,
+	misc = 90,
+	material = 50,
+}
+
+local RULE_FAMILY_ORDER = {
+	cloth = 10,
+	leather = 20,
+	metal = 30,
+	stone = 31,
+	herb = 40,
+	gem = 50,
+	pearl = 51,
+	elemental = 60,
+	reagent = 70,
+	engineering = 80,
+	meat = 90,
+	fish = 91,
+	['healing-potion'] = 10,
+	['mana-potion'] = 20,
+	['hybrid-potion'] = 30,
+	['utility-potion'] = 40,
+	bandage = 50,
+	scroll = 60,
+	food = 70,
+	drink = 71,
+	charm = 80,
+}
+
 local GEM_SUBTYPE_ORDER = {
 	Red = 10,
 	Orange = 20,
@@ -267,8 +302,20 @@ local function GetItemID(itemLink)
 	return tonumber(itemLink and itemLink:match('item:(%d+)')) or 0
 end
 
+local function GetSortRule(itemID)
+	return Bagnon.SortRules and Bagnon.SortRules[itemID]
+end
+
 local function GetItemTypeOrder(itemType)
 	return ITEM_TYPE_ORDER[itemType or ''] or 100
+end
+
+local function GetRuleSectionOrder(rule)
+	return rule and RULE_SECTION_ORDER[rule.section or ''] or nil
+end
+
+local function GetRuleFamilyOrder(rule)
+	return rule and RULE_FAMILY_ORDER[rule.family or ''] or nil
 end
 
 local function GetSubtypeOrder(itemType, itemSubType)
@@ -400,6 +447,10 @@ local function GetProgressionOrder(itemType, itemSubType, name, itemID, reqLevel
 	return itemID or 0
 end
 
+local function IsRuleMaterial(rule)
+	return rule and rule.section == 'material'
+end
+
 local function GetBagSortKey(bag)
 	if bag == BACKPACK_CONTAINER then
 		return 'normal'
@@ -519,6 +570,9 @@ function ItemSorter:BuildItem(slot, index)
 
 	local name, _, itemQuality, iLevel, reqLevel, itemType, itemSubType, _, equipLoc = GetItemInfo(link)
 	local itemID = GetItemID(link)
+	local rule = GetSortRule(itemID)
+	local ruleSectionOrder = GetRuleSectionOrder(rule)
+	local ruleFamilyOrder = GetRuleFamilyOrder(rule)
 	return {
 		id = index,
 		bag = slot.bag,
@@ -531,11 +585,11 @@ function ItemSorter:BuildItem(slot, index)
 		subType = itemSubType or '',
 		equipLoc = equipLoc or '',
 		itemID = itemID,
-		isMaterial = IsProfessionMaterial(itemType),
-		typeOrder = GetItemTypeOrder(itemType),
+		isMaterial = IsRuleMaterial(rule) or IsProfessionMaterial(itemType),
+		typeOrder = ruleSectionOrder or GetItemTypeOrder(itemType),
 		subtypeOrder = GetSubtypeOrder(itemType, itemSubType),
-		familyOrder = GetFamilyOrder(itemType, itemSubType, equipLoc, name),
-		progressionOrder = GetProgressionOrder(itemType, itemSubType, name, itemID, reqLevel, iLevel),
+		familyOrder = ruleFamilyOrder or GetFamilyOrder(itemType, itemSubType, equipLoc, name),
+		progressionOrder = (rule and rule.tier) or GetProgressionOrder(itemType, itemSubType, name, itemID, reqLevel, iLevel),
 		equipOrder = GetEquipLocOrder(equipLoc),
 	}, locked
 end
